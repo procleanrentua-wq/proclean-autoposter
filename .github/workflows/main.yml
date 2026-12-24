@@ -1,16 +1,27 @@
-name: PRO-CLEAN RENT AutoPoster 2x Daily (08:45 & 19:15 Kyiv)
+name: PRO-CLEAN RENT AutoPoster 1x Daily (Evening Prime Drohobych)
 
 on:
   schedule:
-    - cron: '45 6 * * *'
-    - cron: '15 17 * * *'
+    # 16:23 UTC = 18:23 за зимовим часом Києва (19:23 за літнім).
+    # Нестандартна 23-тя хвилина оминає пікові черги GitHub Actions (:00/:15/:30/:45),
+    # тож пост стабільно виходить у вечірній прайм-тайм Дрогобицької ОТГ (18:30–19:30),
+    # коли люди вже вдома після роботи й найбільш відкриті до вдумливих домашніх постів.
+    - cron: '23 16 * * *'
 
   workflow_dispatch:
     inputs:
       topic_index:
-        description: 'Номер теми від 0 до 7 (залиште порожнім для автоматичного вибору)'
+        description: 'Номер рубрики від 1 до 7 (залиште порожнім для розумної ротації без повторів)'
         required: false
         default: ''
+      enable_instagram:
+        description: 'Публікувати також в Instagram? (true або false)'
+        required: false
+        default: 'true'
+      dry_run:
+        description: 'Тестова генерація тексту без публікації у соцмережі? (false або true)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -22,17 +33,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11 & Pillow
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install Pillow & Fonts for card generation
-        run: |
-          sudo apt-get update -y && sudo apt-get install -y fonts-dejavu-core
-          pip install --quiet Pillow
+      - name: Install Pillow
+        run: pip install --quiet Pillow
 
-      - name: Generate weather & holiday post + hybrid card and publish
+      - name: Generate soulful local post + clean 4x5 photo and publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -40,6 +49,8 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FORCE_TOPIC_INDEX: ${{ github.event.inputs.topic_index }}
+          ENABLE_INSTAGRAM: ${{ github.event.inputs.enable_instagram || 'true' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           if [ -z "$FORCE_TOPIC_INDEX" ]; then
             unset FORCE_TOPIC_INDEX
